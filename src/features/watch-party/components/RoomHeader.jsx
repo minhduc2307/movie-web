@@ -8,6 +8,8 @@ import {
     WifiOff,
     Play,
     Pause,
+    PanelRightClose,
+    PanelRightOpen,
 } from "lucide-react";
 import { MAX_ROOM_MEMBERS } from "@/features/watch-party/lib/constants";
 import { Button } from "@/components/ui/button";
@@ -28,6 +30,9 @@ const RoomHeader = ({
     isHost,
     isConnected,
     playback,
+    isSidebarCollapsed = false,
+    unreadCount = 0,
+    onToggleSidebar,
     onOpenInvite,
     onLeaveRoom,
     onCloseRoom,
@@ -75,6 +80,40 @@ const RoomHeader = ({
                             <WifiOff className="h-3 w-3" />
                             <span className="hidden sm:inline">{t("room.reconnecting")}</span>
                         </Badge>
+                    )}
+
+                    {onToggleSidebar && (
+                        <AppTooltip
+                            label={
+                                isSidebarCollapsed
+                                    ? t("room.toggleSidebarShow")
+                                    : t("room.toggleSidebarHide")
+                            }
+                        >
+                            <Button
+                                type="button"
+                                variant="outline"
+                                size="icon"
+                                onClick={onToggleSidebar}
+                                aria-label={
+                                    isSidebarCollapsed
+                                        ? t("room.toggleSidebarShow")
+                                        : t("room.toggleSidebarHide")
+                                }
+                                className="relative hidden lg:inline-flex h-9 w-9 rounded-full border-white/15 bg-white/10 text-white hover:bg-white/20 hover:text-white"
+                            >
+                                {isSidebarCollapsed ? (
+                                    <PanelRightOpen className="h-4 w-4" />
+                                ) : (
+                                    <PanelRightClose className="h-4 w-4" />
+                                )}
+                                {isSidebarCollapsed && unreadCount > 0 && (
+                                    <span className="absolute -right-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold text-white">
+                                        {unreadCount > 9 ? "9+" : unreadCount}
+                                    </span>
+                                )}
+                            </Button>
+                        </AppTooltip>
                     )}
 
                     <AppTooltip label={t("room.inviteBtn")}>

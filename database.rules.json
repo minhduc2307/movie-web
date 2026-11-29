@@ -62,6 +62,18 @@
           }
         },
 
+        "reactions": {
+          "$reactionId": {
+            ".write": "auth != null && !data.exists() && root.child('rooms/' + $roomId + '/meta').exists() && (root.child('rooms/' + $roomId + '/slots/0/uid').val() === auth.uid || root.child('rooms/' + $roomId + '/slots/1/uid').val() === auth.uid || root.child('rooms/' + $roomId + '/slots/2/uid').val() === auth.uid || root.child('rooms/' + $roomId + '/slots/3/uid').val() === auth.uid)",
+            ".validate": "newData.hasChildren(['uid', 'name', 'emoji', 'createdAt'])",
+            "uid": { ".validate": "newData.val() === auth.uid" },
+            "name": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 50" },
+            "emoji": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 16" },
+            "createdAt": { ".validate": "newData.val() === now" },
+            "$other": { ".validate": false }
+          }
+        },
+
         "$other": {
           ".validate": false
         }

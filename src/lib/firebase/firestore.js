@@ -1,3 +1,5 @@
+import { importWithRetry } from "@/lib/lazyWithRetry";
+
 let dbPromise = null;
 
 /**
@@ -7,8 +9,8 @@ let dbPromise = null;
 export const getDb = () => {
     if (!dbPromise) {
         dbPromise = Promise.all([
-            import("./app"),
-            import("firebase/firestore"),
+            importWithRetry(() => import("./app")),
+            importWithRetry(() => import("firebase/firestore")),
         ]).then(([{ firebaseApp }, { getFirestore, connectFirestoreEmulator }]) => {
             const db = getFirestore(firebaseApp);
             if (

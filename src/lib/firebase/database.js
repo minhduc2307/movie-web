@@ -1,3 +1,5 @@
+import { importWithRetry } from "@/lib/lazyWithRetry";
+
 let rtdbPromise = null;
 
 /**
@@ -7,8 +9,8 @@ let rtdbPromise = null;
 export const getRtdb = () => {
     if (!rtdbPromise) {
         rtdbPromise = Promise.all([
-            import("./app"),
-            import("firebase/database"),
+            importWithRetry(() => import("./app")),
+            importWithRetry(() => import("firebase/database")),
         ]).then(([{ firebaseApp }, { getDatabase, connectDatabaseEmulator }]) => {
             const db = getDatabase(firebaseApp);
             if (

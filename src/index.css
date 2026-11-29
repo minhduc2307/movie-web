@@ -92,3 +92,22 @@ input:-webkit-autofill:hover {
 ::-webkit-scrollbar-thumb:hover {
   background-color: hsl(var(--muted-foreground) / 0.55);
 }
+
+@keyframes wp-float-reaction {
+  0% {
+    opacity: 0;
+    transform: translateY(8px) scale(0.7);
+  }
+  18% {
+    opacity: 1;
+    transform: translateY(-16px) scale(1.1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-150px) scale(0.95);
+  }
+}
+
+.animate-wp-reaction {
+  animation: wp-float-reaction 1.8s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}

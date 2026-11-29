@@ -1,4 +1,4 @@
-import { lazy, StrictMode, Suspense } from "react";
+import { StrictMode, Suspense } from "react";
 import { createRoot } from "react-dom/client";
 import { createBrowserRouter, RouterProvider } from "react-router-dom";
 import { QueryClientProvider } from "@tanstack/react-query";
@@ -16,22 +16,31 @@ import ErrorPage from "@pages/ErrorPage";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { movieService } from "@/services/api";
 import { queryClient } from "@/lib/queryClient";
+import { lazyWithRetry, reloadOnceForChunkRecovery } from "@/lib/lazyWithRetry";
+
+if (typeof window !== "undefined") {
+    window.addEventListener("vite:preloadError", (event) => {
+        if (reloadOnceForChunkRecovery()) {
+            event.preventDefault();
+        }
+    });
+}
 
 // Kick off Hero spotlight fetch in parallel with React route hydration on "/"
 if (typeof window !== "undefined" && window.location.pathname === "/") {
     movieService.getNewUpdatedMovies(1, "v1").catch(() => {});
 }
 
-const HomePage = lazy(() => import("@pages/HomePage"));
-const CatalogPage = lazy(() => import("@pages/CatalogPage"));
-const MovieDetail = lazy(() => import("@pages/MovieDetail"));
-const Watch = lazy(() => import("@pages/Watch"));
-const RoomPage = lazy(() => import("@pages/RoomPage"));
-const FavoriteList = lazy(() => import("@pages/FavoriteList"));
-const ProfilePage = lazy(() => import("@pages/ProfilePage"));
-const SignIn = lazy(() => import("@pages/SignIn"));
-const SignUp = lazy(() => import("@pages/SignUp"));
-const NotFound = lazy(() => import("@pages/NotFound"));
+const HomePage = lazyWithRetry(() => import("@pages/HomePage"));
+const CatalogPage = lazyWithRetry(() => import("@pages/CatalogPage"));
+const MovieDetail = lazyWithRetry(() => import("@pages/MovieDetail"));
+const Watch = lazyWithRetry(() => import("@pages/Watch"));
+const RoomPage = lazyWithRetry(() => import("@pages/RoomPage"));
+const FavoriteList = lazyWithRetry(() => import("@pages/FavoriteList"));
+const ProfilePage = lazyWithRetry(() => import("@pages/ProfilePage"));
+const SignIn = lazyWithRetry(() => import("@pages/SignIn"));
+const SignUp = lazyWithRetry(() => import("@pages/SignUp"));
+const NotFound = lazyWithRetry(() => import("@pages/NotFound"));
 
 const router = createBrowserRouter([
     {

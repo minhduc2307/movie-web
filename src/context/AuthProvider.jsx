@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
+import { importWithRetry } from "@/lib/lazyWithRetry";
 
 const AuthContext = createContext(null);
 
@@ -70,7 +71,7 @@ const AuthProvider = ({ children }) => {
             started = true;
             cleanupTriggers();
 
-            import("@/services/firebase/authService")
+            importWithRetry(() => import("@/services/firebase/authService"))
                 .then(({ subscribeToAuthState }) => {
                     if (!active) return;
                     unsubscribe = subscribeToAuthState((normalizedUser) => {

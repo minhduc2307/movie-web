@@ -18,8 +18,11 @@ import Spinner from "@/components/Spinner";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
+    FloatingChatBubbles,
+    FullscreenChatDrawer,
     InviteDialog,
     JoinOverlay,
+    PlayerChatTrigger,
     RoomHeader,
     RoomSidebar,
     usePlaybackSync,
@@ -27,6 +30,31 @@ import {
     useRoomChat,
     useRoomSlot,
 } from "@features/watch-party";
+import { CHAT_BUBBLE_DURATION_MS } from "@/features/watch-party/lib/constants";
+import { upsertChatBubble } from "@/features/watch-party/lib/chatBubbles";
+import { playMessagePop } from "@/features/watch-party/lib/sound";
+import { cn } from "@/lib/utils";
+
+const BUBBLES_PREF_KEY = "motphim_wp_bubbles";
+const SOUND_PREF_KEY = "motphim_wp_sound";
+
+const readBoolPref = (key, fallback = true) => {
+    try {
+        const val = localStorage.getItem(key);
+        if (val === null) return fallback;
+        return val === "1";
+    } catch {
+        return fallback;
+    }
+};
+
+const writeBoolPref = (key, value) => {
+    try {
+        localStorage.setItem(key, value ? "1" : "0");
+    } catch {
+        // Ignore storage errors
+    }
+};
 
 const RoomStatusCard = ({ icon: Icon, title, description, movieSlug, onGoHome }) => {
     const { t } = useTranslation();
@@ -78,6 +106,75 @@ const RoomPage = () => {
     const [isJoined, setIsJoined] = useState(false);
     const [inviteOpen, setInviteOpen] = useState(false);
     const [activeTab, setActiveTab] = useState("chat");
+    const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
+    const [isPlayerFullscreen, setIsPlayerFullscreen] = useState(false);
+    const [fullscreenChatOpen, setFullscreenChatOpen] = useState(false);
+    const [bubblesEnabled, setBubblesEnabled] = useState(() => readBoolPref(BUBBLES_PREF_KEY, true));
+    const [soundEnabled, setSoundEnabled] = useState(() => readBoolPref(SOUND_PREF_KEY, true));
+    const [floatingBubbles, setFloatingBubbles] = useState([]);
+
+    const bubbleTimersRef = useRef(new Map());
+    const bubblesEnabledRef = useRef(bubblesEnabled);
+    const soundEnabledRef = useRef(soundEnabled);
+    bubblesEnabledRef.current = bubblesEnabled;
+    soundEnabledRef.current = soundEnabled;
+
+    const clearAllBubbleTimers = useCallback(() => {
+        bubbleTimersRef.current.forEach((timerId) => clearTimeout(timerId));
+        bubbleTimersRef.current.clear();
+    }, []);
+
+    const dismissBubble = useCallback((id) => {
+        const timerId = bubbleTimersRef.current.get(id);
+        if (timerId) {
+            clearTimeout(timerId);
+            bubbleTimersRef.current.delete(id);
+        }
+        setFloatingBubbles((prev) => prev.filter((item) => item.id !== id));
+    }, []);
+
+    const scheduleBubbleDismiss = useCallback(
+        (id) => {
+            const existing = bubbleTimersRef.current.get(id);
+            if (existing) clearTimeout(existing);
+            const timerId = setTimeout(() => {
+                bubbleTimersRef.current.delete(id);
+                setFloatingBubbles((prev) => prev.filter((item) => item.id !== id));
+            }, CHAT_BUBBLE_DURATION_MS);
+            bubbleTimersRef.current.set(id, timerId);
+        },
+        []
+    );
+
+    const pauseBubble = useCallback((id) => {
+        const timerId = bubbleTimersRef.current.get(id);
+        if (timerId) {
+            clearTimeout(timerId);
+            bubbleTimersRef.current.delete(id);
+        }
+    }, []);
+
+    const handleIncomingMessage = useCallback(
+        (msg) => {
+            if (soundEnabledRef.current) {
+                playMessagePop();
+            }
+            if (!bubblesEnabledRef.current) return;
+            setFloatingBubbles((prev) => {
+                const next = upsertChatBubble(prev, msg);
+                const activeIds = new Set(next.map((item) => item.id));
+                bubbleTimersRef.current.forEach((timerId, key) => {
+                    if (!activeIds.has(key)) {
+                        clearTimeout(timerId);
+                        bubbleTimersRef.current.delete(key);
+                    }
+                });
+                return next;
+            });
+            scheduleBubbleDismiss(msg.id);
+        },
+        [scheduleBubbleDismiss]
+    );
 
     useEffect(() => {
         setMovieInfo(null);
@@ -86,7 +183,13 @@ const RoomPage = () => {
         setIsJoined(false);
         setInviteOpen(false);
         setActiveTab("chat");
-    }, [roomId]);
+        setIsSidebarCollapsed(false);
+        setFullscreenChatOpen(false);
+        setFloatingBubbles([]);
+        clearAllBubbleTimers();
+    }, [roomId, clearAllBubbleTimers]);
+
+    useEffect(() => clearAllBubbleTimers, [clearAllBubbleTimers]);
 
     const {
         meta,
@@ -170,13 +273,78 @@ const RoomPage = () => {
         isJoined,
     });
 
-    const { messages, unreadCount, isSending, sendMessage } = useRoomChat({
-        roomId,
-        user,
-        isMember,
-        isActiveTab: activeTab === "chat",
-        enabled: roomStatus === "active" && slotStatus !== "full",
-    });
+    const isChatVisible =
+        (activeTab === "chat" && !isPlayerFullscreen && !isSidebarCollapsed) ||
+        (isPlayerFullscreen && fullscreenChatOpen);
+
+    useEffect(() => {
+        if (isChatVisible) {
+            setFloatingBubbles([]);
+            clearAllBubbleTimers();
+        }
+    }, [isChatVisible, clearAllBubbleTimers]);
+
+    useEffect(() => {
+        if (!isPlayerFullscreen) {
+            setFullscreenChatOpen(false);
+        }
+    }, [isPlayerFullscreen]);
+
+    const { messages, unreadCount, isSending, floatingReactions, sendMessage, sendReaction } =
+        useRoomChat({
+            roomId,
+            user,
+            isMember,
+            isActiveTab: isChatVisible,
+            enabled: roomStatus === "active" && slotStatus !== "full",
+            onIncomingMessage: handleIncomingMessage,
+        });
+
+    const toggleBubbles = useCallback(() => {
+        setBubblesEnabled((prev) => {
+            const next = !prev;
+            writeBoolPref(BUBBLES_PREF_KEY, next);
+            if (!next) {
+                setFloatingBubbles([]);
+                clearAllBubbleTimers();
+            }
+            return next;
+        });
+    }, [clearAllBubbleTimers]);
+
+    const toggleSound = useCallback(() => {
+        setSoundEnabled((prev) => {
+            const next = !prev;
+            writeBoolPref(SOUND_PREF_KEY, next);
+            return next;
+        });
+    }, []);
+
+    const handleOpenChat = useCallback(() => {
+        setFloatingBubbles([]);
+        clearAllBubbleTimers();
+        if (isPlayerFullscreen) {
+            setFullscreenChatOpen(true);
+        } else {
+            setIsSidebarCollapsed(false);
+            setActiveTab("chat");
+        }
+    }, [isPlayerFullscreen, clearAllBubbleTimers]);
+
+    const handleToggleOverlayChat = useCallback(() => {
+        if (isPlayerFullscreen) {
+            setFullscreenChatOpen((v) => !v);
+            return;
+        }
+        if (isSidebarCollapsed) {
+            setIsSidebarCollapsed(false);
+            setActiveTab("chat");
+        } else if (activeTab !== "chat") {
+            setActiveTab("chat");
+        } else {
+            setIsSidebarCollapsed(true);
+        }
+    }, [isPlayerFullscreen, isSidebarCollapsed, activeTab]);
 
     const isHost = Boolean(user?.uid && meta?.hostUid === user.uid);
 
@@ -299,12 +467,22 @@ const RoomPage = () => {
                 isHost={isHost}
                 isConnected={isConnected}
                 playback={playback}
+                isSidebarCollapsed={isSidebarCollapsed}
+                unreadCount={unreadCount}
+                onToggleSidebar={() => setIsSidebarCollapsed((v) => !v)}
                 onOpenInvite={() => setInviteOpen(true)}
                 onLeaveRoom={handleLeaveRoom}
                 onCloseRoom={handleCloseRoom}
             />
 
-            <div className="flex flex-1 min-h-0 flex-col lg:grid lg:grid-cols-[1fr_360px] xl:grid-cols-[1fr_400px]">
+            <div
+                className={cn(
+                    "flex flex-1 min-h-0 flex-col lg:grid",
+                    isSidebarCollapsed
+                        ? "lg:grid-cols-1"
+                        : "lg:grid-cols-[1fr_360px] xl:grid-cols-[1fr_400px]"
+                )}
+            >
                 <main className="relative flex shrink-0 items-center justify-center bg-black p-2 sm:p-3 lg:min-h-0 lg:p-5">
                     {isLoadingMovie ? (
                         <Skeleton className="aspect-video w-full max-w-[min(100%,calc((100dvh-6rem)*16/9))] rounded-xl bg-white/10" />
@@ -318,6 +496,52 @@ const RoomPage = () => {
                                 controls={isJoined}
                                 startWithControls={isJoined}
                                 allowSpeedControl={false}
+                                onFullscreenChange={setIsPlayerFullscreen}
+                                overlaySlot={
+                                    <>
+                                        <FloatingChatBubbles
+                                            bubbles={
+                                                bubblesEnabled && !fullscreenChatOpen
+                                                    ? floatingBubbles
+                                                    : []
+                                            }
+                                            reactions={floatingReactions}
+                                            hostUid={meta?.hostUid}
+                                            onDismissBubble={dismissBubble}
+                                            onPauseBubble={pauseBubble}
+                                            onResumeBubble={scheduleBubbleDismiss}
+                                            onOpenChat={handleOpenChat}
+                                        />
+                                        <FullscreenChatDrawer
+                                            open={isPlayerFullscreen && fullscreenChatOpen}
+                                            onClose={() => setFullscreenChatOpen(false)}
+                                            messages={messages}
+                                            currentUid={user?.uid}
+                                            isMember={isMember}
+                                            isSending={isSending}
+                                            onSendMessage={sendMessage}
+                                            onSendReaction={sendReaction}
+                                            bubblesEnabled={bubblesEnabled}
+                                            onToggleBubbles={toggleBubbles}
+                                            soundEnabled={soundEnabled}
+                                            onToggleSound={toggleSound}
+                                        />
+                                    </>
+                                }
+                                extraControls={({ portalContainer }) => (
+                                    <PlayerChatTrigger
+                                        unreadCount={unreadCount}
+                                        isChatActive={
+                                            isPlayerFullscreen
+                                                ? fullscreenChatOpen
+                                                : !isSidebarCollapsed && activeTab === "chat"
+                                        }
+                                        isMember={isMember}
+                                        portalContainer={portalContainer}
+                                        onToggleChat={handleToggleOverlayChat}
+                                        onSendReaction={sendReaction}
+                                    />
+                                )}
                                 onStreamReady={handleStreamReady}
                                 onStreamError={handleStreamError}
                                 onUserPlay={handleUserPlay}
@@ -339,7 +563,7 @@ const RoomPage = () => {
                     )}
                 </main>
 
-                <div className="flex-1 min-h-0 lg:h-full">
+                <div className={cn("flex-1 min-h-0 lg:h-full", isSidebarCollapsed && "lg:hidden")}>
                     <RoomSidebar
                         activeTab={activeTab}
                         onTabChange={setActiveTab}
@@ -347,6 +571,11 @@ const RoomPage = () => {
                         unreadCount={unreadCount}
                         isSending={isSending}
                         onSendMessage={sendMessage}
+                        onSendReaction={sendReaction}
+                        bubblesEnabled={bubblesEnabled}
+                        onToggleBubbles={toggleBubbles}
+                        soundEnabled={soundEnabled}
+                        onToggleSound={toggleSound}
                         memberSlots={memberSlots}
                         memberCount={memberCount}
                         hostUid={meta?.hostUid}

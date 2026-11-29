@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { importWithRetry } from "@/lib/lazyWithRetry";
 
 const formatQualityLevels = (hlsLevels = []) => {
     const mapped = hlsLevels
@@ -106,7 +107,7 @@ export const useHlsPlayer = (
 
         const attachStream = async () => {
             try {
-                const hlsModule = await import("hls.js");
+                const hlsModule = await importWithRetry(() => import("hls.js"));
                 if (cancelled) return;
 
                 const Hls = hlsModule?.default || hlsModule?.Hls || hlsModule;

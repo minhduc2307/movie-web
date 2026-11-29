@@ -70,3 +70,62 @@ export const sendRoomMessage = async ({ roomId, user, text }) => {
     });
     return true;
 };
+
+export const subscribeRoomReactions = async (roomId, { onReaction }) => {
+    const [db, { limitToLast, onChildAdded, onValue, query, ref }] =
+        await Promise.all([getRtdb(), import("firebase/database")]);
+
+    const reactionsQuery = query(
+        ref(db, `rooms/${roomId}/reactions`),
+        limitToLast(12)
+    );
+
+    let isInitialBatchDone = false;
+
+    const unsubInitial = onValue(
+        reactionsQuery,
+        () => {
+            isInitialBatchDone = true;
+        },
+        () => {
+            isInitialBatchDone = true;
+        },
+        { onlyOnce: true }
+    );
+
+    const unsubChild = onChildAdded(
+        reactionsQuery,
+        (snap) => {
+            if (!isInitialBatchDone || !snap.exists()) return;
+            onReaction?.({
+                id: snap.key,
+                ...snap.val(),
+            });
+        },
+        () => {}
+    );
+
+    return () => {
+        unsubChild();
+        unsubInitial();
+    };
+};
+
+export const sendRoomReaction = async ({ roomId, user, emoji }) => {
+    const cleanEmoji = String(emoji || "").trim().slice(0, 16);
+    if (!cleanEmoji) return false;
+
+    const [db, { push, ref, serverTimestamp, set }] = await Promise.all([
+        getRtdb(),
+        import("firebase/database"),
+    ]);
+
+    const reactionRef = push(ref(db, `rooms/${roomId}/reactions`));
+    await set(reactionRef, {
+        uid: user.uid,
+        name: getSafeDisplayName(user),
+        emoji: cleanEmoji,
+        createdAt: serverTimestamp(),
+    });
+    return true;
+};

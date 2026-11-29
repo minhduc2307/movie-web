@@ -1,5 +1,14 @@
 import { useTranslation } from "react-i18next";
-import { MessageSquare, Users, ListVideo, Play } from "lucide-react";
+import {
+    MessageSquare,
+    Users,
+    ListVideo,
+    Play,
+    Bell,
+    BellOff,
+    Volume2,
+    VolumeX,
+} from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -24,6 +33,11 @@ const RoomSidebar = ({
     currentServer,
     currentEpisode,
     onSelectEpisode,
+    onSendReaction,
+    bubblesEnabled = true,
+    onToggleBubbles,
+    soundEnabled = true,
+    onToggleSound,
 }) => {
     const { t } = useTranslation();
     const chapterList = servers[currentServer]?.server_data || [];
@@ -68,14 +82,65 @@ const RoomSidebar = ({
                     </TabsTrigger>
                 </TabsList>
 
-                <TabsContent value="chat" className="mt-2 flex-1 min-h-0 overflow-hidden">
-                    <ChatPanel
-                        messages={messages}
-                        currentUid={currentUid}
-                        isMember={isMember}
-                        isSending={isSending}
-                        onSendMessage={onSendMessage}
-                    />
+                <TabsContent value="chat" className="mt-2 flex flex-1 min-h-0 flex-col overflow-hidden">
+                    {(onToggleBubbles || onToggleSound) && (
+                        <div className="flex shrink-0 items-center justify-end gap-1.5 border-b border-white/10 px-3 pb-2">
+                            {onToggleBubbles && (
+                                <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={onToggleBubbles}
+                                    aria-label={bubblesEnabled ? t("room.bubblesOn") : t("room.bubblesOff")}
+                                    className={cn(
+                                        "h-7 gap-1.5 rounded-full px-2.5 text-[11px] font-medium",
+                                        bubblesEnabled
+                                            ? "bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25"
+                                            : "bg-white/5 text-slate-400 hover:bg-white/10"
+                                    )}
+                                >
+                                    {bubblesEnabled ? (
+                                        <Bell className="h-3 w-3" />
+                                    ) : (
+                                        <BellOff className="h-3 w-3" />
+                                    )}
+                                    <span>{t("room.bubblesShort")}</span>
+                                </Button>
+                            )}
+                            {onToggleSound && (
+                                <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={onToggleSound}
+                                    aria-label={soundEnabled ? t("room.soundOn") : t("room.soundOff")}
+                                    className={cn(
+                                        "h-7 gap-1.5 rounded-full px-2.5 text-[11px] font-medium",
+                                        soundEnabled
+                                            ? "bg-sky-500/15 text-sky-300 hover:bg-sky-500/25"
+                                            : "bg-white/5 text-slate-400 hover:bg-white/10"
+                                    )}
+                                >
+                                    {soundEnabled ? (
+                                        <Volume2 className="h-3 w-3" />
+                                    ) : (
+                                        <VolumeX className="h-3 w-3" />
+                                    )}
+                                    <span>{t("room.soundShort")}</span>
+                                </Button>
+                            )}
+                        </div>
+                    )}
+                    <div className="flex-1 min-h-0 overflow-hidden">
+                        <ChatPanel
+                            messages={messages}
+                            currentUid={currentUid}
+                            isMember={isMember}
+                            isSending={isSending}
+                            onSendMessage={onSendMessage}
+                            onSendReaction={onSendReaction}
+                        />
+                    </div>
                 </TabsContent>
 
                 <TabsContent value="members" className="mt-2 flex-1 min-h-0 overflow-hidden">

@@ -1,4 +1,4 @@
-import { lazy, Suspense } from "react";
+import { Suspense } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
@@ -14,12 +14,13 @@ import {
 } from "lucide-react";
 import { normalizeImageUrl, optimizeImageUrl } from "@/services/api";
 import { localizeMovieMetaText } from "@lib/movieUtils";
+import { lazyWithRetry } from "@/lib/lazyWithRetry";
 import { formatMediaTime } from "@/components/VideoPlayer/playerUtils";
 import { useWatchPartyTrigger } from "@/hooks/useWatchPartyTrigger";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 
-const CreateRoomDialog = lazy(
+const CreateRoomDialog = lazyWithRetry(
     () => import("@features/watch-party/components/CreateRoomDialog")
 );
 

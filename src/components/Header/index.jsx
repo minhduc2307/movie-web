@@ -1,9 +1,10 @@
-import { lazy, Suspense, useCallback, useState } from "react";
+import { Suspense, useCallback, useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Menu, Clapperboard } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@context/AuthProvider";
+import { lazyWithRetry } from "@/lib/lazyWithRetry";
 import { Button } from "@/components/ui/button";
 import { AppTooltip } from "@/components/common";
 import ThemeToggle from "@/components/ThemeToggle";
@@ -11,7 +12,7 @@ import LanguageToggle from "@/components/LanguageToggle";
 import HeaderSearch from "./HeaderSearch";
 import UserMenu from "./UserMenu";
 
-const MobileDrawer = lazy(() => import("./MobileDrawer"));
+const MobileDrawer = lazyWithRetry(() => import("./MobileDrawer"));
 
 const Header = () => {
     const { t } = useTranslation();

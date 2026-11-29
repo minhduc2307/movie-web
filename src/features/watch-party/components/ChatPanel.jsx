@@ -2,7 +2,7 @@ import { memo, useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { Send, MessageSquare } from "lucide-react";
-import { CHAT_MAX_LENGTH } from "@/features/watch-party/lib/constants";
+import { CHAT_MAX_LENGTH, ROOM_REACTION_EMOJIS } from "@/features/watch-party/lib/constants";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import ChatMessage from "./ChatMessage";
@@ -76,6 +76,7 @@ const ChatPanel = ({
     isMember,
     isSending,
     onSendMessage,
+    onSendReaction,
 }) => {
     const { t } = useTranslation();
     const scrollRef = useRef(null);
@@ -136,6 +137,25 @@ const ChatPanel = ({
                     ))
                 )}
             </div>
+
+            {onSendReaction && (
+                <div className="flex shrink-0 items-center justify-between gap-1 border-t border-white/10 bg-black/25 px-2.5 py-1.5">
+                    {ROOM_REACTION_EMOJIS.map((emoji) => (
+                        <Button
+                            key={emoji}
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            disabled={!isMember}
+                            aria-label={`${t("room.sendReaction")} ${emoji}`}
+                            onClick={() => onSendReaction(emoji)}
+                            className="h-8 flex-1 rounded-lg px-0 text-base hover:scale-110 hover:bg-white/10 transition-transform"
+                        >
+                            {emoji}
+                        </Button>
+                    ))}
+                </div>
+            )}
 
             <ChatComposer
                 isMember={isMember}

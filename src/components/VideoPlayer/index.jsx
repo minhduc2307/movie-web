@@ -23,6 +23,9 @@ const VideoPlayer = forwardRef(
             startWithControls = false,
             allowSpeedControl = true,
             className,
+            overlaySlot,
+            extraControls,
+            onFullscreenChange,
             onStreamReady,
             onStreamError,
             onUserPlay,
@@ -71,6 +74,10 @@ const VideoPlayer = forwardRef(
         const { state } = player;
         const safeEmbedUrl = isSafeHttpUrl(embedUrl) ? embedUrl : "";
         const activeHlsSrc = state.useEmbedFallback ? "" : srcMovie;
+
+        useEffect(() => {
+            onFullscreenChange?.(state.isFullscreen);
+        }, [state.isFullscreen, onFullscreenChange]);
 
         const {
             levels,
@@ -217,6 +224,8 @@ const VideoPlayer = forwardRef(
                         onUseBackupPlayer={() => player.patch({ useEmbedFallback: true })}
                     />
 
+                    {overlaySlot}
+
                     {controls && (state.hasStarted || startWithControls) && !errorType && (
                         <PlayerControlBar
                             videoRef={videoRef}
@@ -233,6 +242,7 @@ const VideoPlayer = forwardRef(
                             levels={levels}
                             currentLevel={currentLevel}
                             allowSpeedControl={allowSpeedControl}
+                            extraControls={extraControls}
                             settingsOpen={state.settingsOpen}
                             onSettingsOpenChange={(open) => {
                                 player.patch({ settingsOpen: open });

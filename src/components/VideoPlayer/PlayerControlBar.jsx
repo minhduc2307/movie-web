@@ -39,6 +39,7 @@ const PlayerControlBar = ({
     levels,
     currentLevel,
     allowSpeedControl,
+    extraControls,
     settingsOpen,
     onSettingsOpenChange,
     onTogglePlay,
@@ -215,6 +216,10 @@ const PlayerControlBar = ({
                 </div>
 
                 <div className="flex items-center gap-0.5 sm:gap-1">
+                    {typeof extraControls === "function"
+                        ? extraControls({ isFullscreen, portalContainer })
+                        : extraControls}
+
                     <PlayerSettingsMenu
                         levels={levels}
                         currentLevel={currentLevel}
