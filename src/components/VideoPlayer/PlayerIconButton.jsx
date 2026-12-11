@@ -27,7 +27,7 @@ const PlayerIconButton = forwardRef(
                 onClick={onClick}
                 aria-label={label}
                 className={cn(
-                    "h-9 w-9 rounded-full text-white/90 transition-all hover:bg-white/15 hover:text-white active:scale-95 focus-visible:ring-primary",
+                    "h-8 w-8 sm:h-9 sm:w-9 shrink-0 rounded-full text-white/90 transition-all hover:bg-white/15 hover:text-white active:scale-95 focus-visible:ring-primary",
                     className
                 )}
                 {...rest}

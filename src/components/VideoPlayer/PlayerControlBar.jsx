@@ -119,7 +119,7 @@ const PlayerControlBar = ({
     return (
         <div
             className={cn(
-                "pointer-events-none absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-black/95 via-black/60 to-transparent px-3 pt-5 pb-2 transition-opacity duration-300 sm:px-4 sm:pt-10 sm:pb-3",
+                "pointer-events-none absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-black/95 via-black/60 to-transparent px-2 pt-4 pb-1.5 transition-opacity duration-300 sm:px-4 sm:pt-10 sm:pb-3",
                 showControls ? "opacity-100" : "opacity-0"
             )}
         >
@@ -151,8 +151,8 @@ const PlayerControlBar = ({
                     }}
                 />
 
-                <div className="mt-1 flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-0.5 sm:gap-1.5">
+                <div className="mt-1 flex items-center justify-between gap-1 sm:gap-2">
+                    <div className="flex min-w-0 items-center gap-0 sm:gap-1.5">
                         <PlayerIconButton
                             label={isPlaying ? t("watch.player.pause") : t("watch.player.play")}
                             portalContainer={portalContainer}
@@ -160,9 +160,9 @@ const PlayerControlBar = ({
                             className="text-white hover:text-primary"
                         >
                             {isPlaying ? (
-                                <Pause className="h-5 w-5 fill-current" />
+                                <Pause className="h-4 w-4 sm:h-5 sm:w-5 fill-current" />
                             ) : (
-                                <Play className="ml-0.5 h-5 w-5 fill-current" />
+                                <Play className="ml-0.5 h-4 w-4 sm:h-5 sm:w-5 fill-current" />
                             )}
                         </PlayerIconButton>
 
@@ -170,6 +170,7 @@ const PlayerControlBar = ({
                             label={t("watch.player.rewind")}
                             portalContainer={portalContainer}
                             onClick={() => onSkipBy(-SEEK_STEP_SECONDS)}
+                            className="hidden min-[480px]:inline-flex"
                         >
                             <RotateCcw className="h-[18px] w-[18px]" />
                         </PlayerIconButton>
@@ -178,6 +179,7 @@ const PlayerControlBar = ({
                             label={t("watch.player.forward")}
                             portalContainer={portalContainer}
                             onClick={() => onSkipBy(SEEK_STEP_SECONDS)}
+                            className="hidden min-[480px]:inline-flex"
                         >
                             <RotateCw className="h-[18px] w-[18px]" />
                         </PlayerIconButton>
@@ -208,14 +210,14 @@ const PlayerControlBar = ({
                         </div>
                     </div>
 
-                    <div className="ml-1.5 flex items-center gap-1 text-xs font-medium tabular-nums text-slate-200 sm:text-[13px]">
+                    <div className="ml-1 flex items-center gap-0.5 text-[11px] font-medium tabular-nums text-slate-200 sm:ml-1.5 sm:gap-1 sm:text-[13px]">
                         <span className="text-white">{formatMediaTime(displayedTime)}</span>
                         <span className="text-slate-400">/</span>
                         <span className="text-slate-300">{formatMediaTime(progress.duration)}</span>
                     </div>
                 </div>
 
-                <div className="flex items-center gap-0.5 sm:gap-1">
+                <div className="flex shrink-0 items-center gap-0 sm:gap-1">
                     {typeof extraControls === "function"
                         ? extraControls({ isFullscreen, portalContainer })
                         : extraControls}
